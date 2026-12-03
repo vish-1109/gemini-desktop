@@ -104,3 +104,20 @@ test('combined audio+video prompt saves both media and camera decisions', async 
   assert.equal(env.perms.media, 'granted');
   assert.equal(env.perms.camera, 'granted');
 });
+
+test('clipboard-sanitized-write is allowed for Gemini even when clipboard read is denied', async () => {
+  const env = createMockEnv({ clipboard: 'denied' });
+  assert.equal(env.check('clipboard-sanitized-write', 'https://gemini.google.com/app'), true);
+  assert.equal(env.check('clipboard-read', 'https://gemini.google.com/app'), false);
+  assert.equal(env.check('clipboard-sanitized-write', 'https://evil.example/'), false);
+
+  const writeAllowed = await env.request('clipboard-sanitized-write', {
+    requestingUrl: 'https://gemini.google.com/app',
+  });
+  const readAllowed = await env.request('clipboard-read', {
+    requestingUrl: 'https://gemini.google.com/app',
+  });
+  assert.equal(writeAllowed, true);
+  assert.equal(readAllowed, false);
+  assert.equal(env.prompted.length, 0);
+});
